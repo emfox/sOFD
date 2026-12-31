@@ -283,8 +283,14 @@ fn is_word_char(ch: char) -> bool {
 
 fn snippet(text: &str, start: usize, end: usize) -> String {
     let pad = 8usize;
-    let from = start.saturating_sub(pad);
-    let to = (end + pad).min(text.len());
+    let mut from = start.saturating_sub(pad);
+    while from > 0 && !text.is_char_boundary(from) {
+        from -= 1;
+    }
+    let mut to = (end + pad).min(text.len());
+    while to < text.len() && !text.is_char_boundary(to) {
+        to += 1;
+    }
     let mut out = String::new();
     if from > 0 {
         out.push('…');
@@ -294,4 +300,18 @@ fn snippet(text: &str, start: usize, end: usize) -> String {
         out.push('…');
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn snippet_cuts_on_char_boundaries() {
+        let text = "蚌山区政府：2023年";
+        let start = text.find("区政").expect("match");
+        let end = start + "区政".len();
+        let out = snippet(text, start, end);
+        assert!(out.contains("区政"), "snippet kept the match: {out}");
+    }
 }
